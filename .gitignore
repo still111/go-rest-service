@@ -1,0 +1,54 @@
+# Local secrets & env
+.env
+.env.*
+!.env.example
+
+# App config (often contains DB URL); commit example only if you add one
+config.yaml
+config.*.yaml
+!config.example.yaml
+
+# Binaries & build output
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/server
+/main
+/bin/
+/dist/
+/build/
+
+# Go tooling
+coverage.out
+coverage.html
+*.coverprofile
+vendor/
+
+# IDE / editor
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+*.swp
+*.swo
+*~
+
+# Debug / Delve / Cursor
+__debug_bin*
+__debug_bin.*
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs & temp
+*.log
+tmp/
+temp/

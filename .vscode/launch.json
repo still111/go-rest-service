@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch go-rest-service",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "DATABASE_URL": "postgres://postgres:postgres@localhost:5432/subscriptions?sslmode=disable"
+      }
+    }
+  ]
+}

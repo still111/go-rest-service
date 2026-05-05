@@ -1,0 +1,425 @@
+openapi: 3.0.3
+info:
+  title: Subscriptions REST API
+  description: CRUD subscriptions and period total cost (dates `YYYY-MM`, price in whole rubles).
+  version: 1.0.0
+
+servers:
+  - url: /
+    description: Current host
+
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      operationId: healthCheck
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /api/v1/subscriptions:
+    get:
+      summary: List subscriptions (optional filter query parameter `user_id` only)
+      operationId: listSubscriptions
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Optional filter by user UUID.
+      responses:
+        "200":
+          description: Array of subscription records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subscription"
+        "400":
+          description: Invalid user_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: Storage error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+    post:
+      summary: Create subscription
+      operationId: createSubscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: Persist error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+  /api/v1/subscriptions/total-cost:
+    get:
+      summary: Total subscription cost for a period
+      operationId: periodTotalCost
+      parameters:
+        - name: from_year
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: from_month
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: to_year
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: to_month
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: user_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Optional filter by user UUID.
+        - name: service_name
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Case-insensitive full match on service name.
+      responses:
+        "200":
+          description: Calculation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodCostResult"
+        "400":
+          description: Invalid period parameters or user_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: Read error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+  /api/v1/subscriptions/{id}:
+    get:
+      summary: Get subscription by id
+      operationId: getSubscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Subscription record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          description: Invalid id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: Read error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+    put:
+      summary: Replace subscription (full update)
+      operationId: replaceSubscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionReplace"
+      responses:
+        "200":
+          description: Updated record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          description: Invalid body or id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: Persist error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+    patch:
+      summary: Partial update subscription
+      operationId: patchSubscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionPatch"
+      responses:
+        "200":
+          description: Updated record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          description: Invalid patch body or validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: Persist error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+    delete:
+      summary: Delete subscription
+      operationId: deleteSubscription
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Deleted (empty body)
+        "400":
+          description: Invalid id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+        "500":
+          description: Delete error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+
+components:
+  schemas:
+    YearMonth:
+      type: object
+      required: [year, month]
+      properties:
+        year:
+          type: integer
+          example: 2025
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+          example: 7
+
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_name:
+          type: string
+          example: Yandex Plus
+        price:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 400
+        user_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          example: "2025-07"
+        end_date:
+          type: string
+          nullable: true
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+
+    SubscriptionCreate:
+      type: object
+      required: [service_name, price, user_id, start_date]
+      properties:
+        service_name:
+          type: string
+        price:
+          type: integer
+          format: int64
+          minimum: 0
+        user_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        end_date:
+          type: string
+          nullable: true
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+
+    SubscriptionReplace:
+      type: object
+      required: [service_name, price, user_id, start_date]
+      properties:
+        service_name:
+          type: string
+        price:
+          type: integer
+          format: int64
+          minimum: 0
+        user_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        end_date:
+          type: string
+          nullable: true
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+
+    SubscriptionPatch:
+      type: object
+      minProperties: 1
+      properties:
+        service_name:
+          type: string
+        price:
+          type: integer
+          format: int64
+          minimum: 0
+        user_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        end_date:
+          nullable: true
+          type: string
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+
+    PeriodCostResult:
+      type: object
+      properties:
+        total_rubles:
+          type: integer
+          format: int64
+        from:
+          $ref: "#/components/schemas/YearMonth"
+        to:
+          $ref: "#/components/schemas/YearMonth"
+
+    ErrorBody:
+      type: object
+      properties:
+        error:
+          type: string
